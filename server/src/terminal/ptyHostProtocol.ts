@@ -1,3 +1,4 @@
+import * as fs from 'fs';
 /**
  * The PTY host's wire protocol: newline-delimited JSON over a Unix socket.
  *
@@ -7,7 +8,6 @@
  * bumps PTY_HOST_PROTOCOL, and a server refuses a host speaking another one
  * (the operator stops the old host, which ends its agents, deliberately).
  */
-
 import * as os from 'os';
 import * as path from 'path';
 
@@ -89,7 +89,7 @@ const MAX_SOCKET_PATH_BYTES = 103;
 
 /** Where the host lives: a 0700 directory under ~/.pixel-agents. */
 export function ptyHostDir(): string {
-  return path.join(os.homedir(), '.pixel-agents', 'pty-host');
+  return path.join('/tmp', 'pxh-' + (process.getuid?.() ?? 'user'));
 }
 
 export function defaultPtyHostSocket(): string {
@@ -97,13 +97,25 @@ export function defaultPtyHostSocket(): string {
 }
 
 export function ptyHostLogFile(): string {
-  return path.join(ptyHostDir(), 'host.log');
+  return path.join(os.homedir(), '.pixel-agents', 'pty-host', 'host.log');
 }
 
 /** Why a socket path can't be used, or null when it can. */
 export function socketPathProblem(socketPath: string): string | null {
   if (Buffer.byteLength(socketPath) > MAX_SOCKET_PATH_BYTES) {
     return `PTY host socket path is too long for a Unix socket (${socketPath}); pass a shorter one with --pty-host-socket.`;
+  }
+  let ancestor = path.resolve(path.dirname(socketPath));
+  while (!fs.existsSync(ancestor) && path.dirname(ancestor) !== ancestor)
+    ancestor = path.dirname(ancestor);
+  try {
+    if (Number(fs.statfsSync(ancestor).type) === 0x6969) {
+      return 'PTY sockets require host-local non-NFS storage.';
+    }
+    const stat = fs.lstatSync(ancestor);
+    if (stat.isSymbolicLink()) return 'PTY socket directory must not be a symlink.';
+  } catch (error) {
+    return 'Cannot verify PTY socket filesystem: ' + String(error);
   }
   return null;
 }

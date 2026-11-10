@@ -211,7 +211,25 @@ export function readNewLines(
   if (!agent) return;
   try {
     const stat = fs.statSync(agent.jsonlFile);
-    if (stat.size <= agent.fileOffset) return;
+    const next = position(agent.jsonlFile, stat, agent.fileOffset);
+    const old = readerPositions.get(agent);
+    if (old && invalidated(old, next)) {
+      agent.fileOffset = 0;
+      agent.lineBuffer = '';
+      cancelWaitingTimer(agentId, waitingTimers);
+      cancelPermissionTimer(agentId, permissionTimers);
+      clearAgentActivity(agent, agentId, agents, permissionTimers);
+      clearContextUsage(agentId, agents);
+    }
+    const remember = (): void => {
+      const current = position(agent.jsonlFile, stat, agent.fileOffset);
+      readerPositions.set(agent, current);
+      transcriptPositions.set(current.path, current);
+    };
+    if (stat.size <= agent.fileOffset) {
+      remember();
+      return;
+    }
 
     // Cap single read at 64KB to prevent blocking on massive JSONL dumps.
     // Remaining data will be picked up on the next poll cycle.
@@ -219,11 +237,16 @@ export function readNewLines(
     const bytesToRead = Math.min(stat.size - agent.fileOffset, MAX_READ_BYTES);
     const buf = Buffer.alloc(bytesToRead);
     const fd = fs.openSync(agent.jsonlFile, 'r');
-    fs.readSync(fd, buf, 0, buf.length, agent.fileOffset);
-    fs.closeSync(fd);
-    agent.fileOffset += bytesToRead;
+    let bytesRead: number;
+    try {
+      bytesRead = fs.readSync(fd, buf, 0, buf.length, agent.fileOffset);
+    } finally {
+      fs.closeSync(fd);
+    }
+    agent.fileOffset += bytesRead;
+    remember();
 
-    const text = agent.lineBuffer + buf.toString('utf-8');
+    const text = agent.lineBuffer + buf.subarray(0, bytesRead).toString('utf-8');
     const lines = text.split('\n');
     agent.lineBuffer = lines.pop() || '';
 
@@ -1112,35 +1135,47 @@ export function adoptExternalSessionFromHook(
 }
 
 /**
- * Where to start reading a transcript an agent is newly attached to: the start
- * for a file we just watched come to life, the end for anything older.
- *
- * The external scanner runs every EXTERNAL_SCAN_INTERVAL_MS. A freshly-created
- * session writes its first records in the gap between scanner ticks (typical
- * mock-claude scenarios: tool_use at t=1s, scanner ticks at t=3s). If we
- * unconditionally skip to the end of the file, those pre-adoption records
- * are silently discarded — the agent character appears but its tool history
- * and active tools never surface, producing a "stuck on Idle" UI and flaky
- * e2e failures whose mode depends entirely on scanner-tick alignment. A /clear
- * transcript is new the same way.
- *
- * Older files are sessions with a past: an adopted session the user already
- * had running, or a --resume / /resume, which reopens the session's EXISTING
- * transcript. Replaying those flashes every past tool through the UI and, worse,
- * resurrects background spawns whose completion the harness never wrote (the
- * process died with them): they come back as characters that never leave.
- *
- * Heuristic: a file whose birthtime is inside the scan window (2× the interval,
- * for one missed tick of margin) is fresh. birthtimeMs is reliable on macOS
- * APFS, Windows NTFS, and modern Linux ext4. On filesystems that don't track
- * it, Node returns the epoch (0) — treated as very old, so we skip to the end.
- * A file that doesn't exist yet is read from the start.
+ * Recorded byte positions, bound to resolved path + device + inode. Birthtime
+ * is deliberately unused: NFS legitimately reports zero. An unseen identity
+ * has no recorded offset and starts at zero, irrespective of its age.
  */
+interface TranscriptPosition {
+  path: string;
+  ino: number;
+  dev: number;
+  mtime: number;
+  size: number;
+  offset: number;
+}
+const transcriptPositions = new Map<string, TranscriptPosition>();
+const readerPositions = new WeakMap<AgentState, TranscriptPosition>();
+function position(file: string, stat: fs.Stats, offset: number): TranscriptPosition {
+  return {
+    path: path.resolve(file),
+    ino: stat.ino,
+    dev: stat.dev,
+    mtime: stat.mtimeMs,
+    size: stat.size,
+    offset,
+  };
+}
+function sameIdentity(a: TranscriptPosition, b: TranscriptPosition): boolean {
+  return a.path === b.path && a.ino === b.ino && a.dev === b.dev;
+}
+function invalidated(old: TranscriptPosition, next: TranscriptPosition): boolean {
+  return (
+    !sameIdentity(old, next) ||
+    next.size < old.size ||
+    next.size < old.offset ||
+    next.mtime < old.mtime ||
+    (next.size === old.size && next.mtime !== old.mtime)
+  );
+}
 export function initialReadOffset(jsonlFile: string): number {
   try {
-    const stat = fs.statSync(jsonlFile);
-    const ageMs = stat.birthtimeMs > 0 ? Date.now() - stat.birthtimeMs : Number.POSITIVE_INFINITY;
-    return ageMs <= EXTERNAL_SCAN_INTERVAL_MS * 2 ? 0 : stat.size;
+    const next = position(jsonlFile, fs.statSync(jsonlFile), 0);
+    const old = transcriptPositions.get(next.path);
+    return old && !invalidated(old, next) ? old.offset : 0;
   } catch {
     return 0;
   }
@@ -1582,7 +1617,8 @@ export function reassignAgentToFile(
   agent.sessionId = path.basename(newFilePath, '.jsonl');
   agent.jsonlFile = newFilePath;
   // A /clear file is new and read whole; a resumed session's file is its old
-  // transcript, read from the end (initialReadOffset says why).
+  // transcript, read from its identity-bound recorded offset.
+  readerPositions.delete(agent);
   agent.fileOffset = initialReadOffset(newFilePath);
   agent.lineBuffer = '';
   // Read whole, the new file is a fresh session (/clear): its context starts

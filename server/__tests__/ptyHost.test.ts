@@ -75,6 +75,7 @@ async function until(check: () => boolean, timeoutMs = 2_000): Promise<void> {
 describe('PTY host', () => {
   let dir: string;
   let socketPath: string;
+  let socketDir: string;
   let host: PtyHost | null;
   let spawned: FakePty[];
   const clients: RemotePtySessions[] = [];
@@ -103,7 +104,8 @@ describe('PTY host', () => {
   beforeEach(async () => {
     // Short: macOS caps a socket path at 104 bytes.
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pxh-'));
-    socketPath = path.join(dir, 'h.sock');
+    socketDir = fs.mkdtempSync('/tmp/pxh-test-');
+    socketPath = path.join(socketDir, 'h.sock');
     spawned = [];
     host = null;
     await startHost();
@@ -112,7 +114,13 @@ describe('PTY host', () => {
   afterEach(async () => {
     for (const client of clients.splice(0)) await client.shutdown();
     await host?.close();
-    fs.rmSync(dir, { recursive: true, force: true });
+    await fs.promises.rm(socketDir, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 50,
+    });
+    await fs.promises.rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
   it('spawns with exactly the env the server sends, and reports the pid', async () => {

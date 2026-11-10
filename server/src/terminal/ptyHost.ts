@@ -22,7 +22,12 @@ import * as path from 'path';
 
 import { PTY_HOST_IDLE_EXIT_MS } from '../constants.js';
 import type { HostMessage, HostRequest, HostSessionInfo } from './ptyHostProtocol.js';
-import { encodeLine, LineDecoder, PTY_HOST_PROTOCOL } from './ptyHostProtocol.js';
+import {
+  encodeLine,
+  LineDecoder,
+  PTY_HOST_PROTOCOL,
+  socketPathProblem,
+} from './ptyHostProtocol.js';
 import type { PtyModuleResolution } from './ptyModule.js';
 import { resolvePtyModule } from './ptyModule.js';
 import { PtySessionManager } from './ptySessionManager.js';
@@ -49,6 +54,8 @@ interface Client {
 
 export async function startPtyHost(options: PtyHostOptions): Promise<PtyHost> {
   const { socketPath } = options;
+  const problem = socketPathProblem(socketPath);
+  if (problem) throw new Error(problem);
   const idleExitMs = options.idleExitMs ?? PTY_HOST_IDLE_EXIT_MS;
   const manager = new PtySessionManager(options.resolve ?? resolvePtyModule);
   const clients = new Set<Client>();
@@ -194,7 +201,17 @@ export async function startPtyHost(options: PtyHostOptions): Promise<PtyHost> {
  */
 async function claimSocketPath(socketPath: string): Promise<void> {
   fs.mkdirSync(path.dirname(socketPath), { recursive: true, mode: 0o700 });
+  const directory = fs.lstatSync(path.dirname(socketPath));
+  if (
+    directory.isSymbolicLink() ||
+    (process.getuid && directory.uid !== process.getuid()) ||
+    (directory.mode & 0o077) !== 0
+  ) {
+    throw new Error('PTY socket directory must be owned by this user with mode 0700');
+  }
   if (!fs.existsSync(socketPath)) return;
+  if (!fs.lstatSync(socketPath).isSocket())
+    throw new Error('Refusing to replace a non-socket path');
   const alive = await new Promise<boolean>((resolve) => {
     const probe = net.connect(socketPath);
     probe.once('connect', () => {

@@ -17,6 +17,7 @@ import { EXTERNAL_SCAN_INTERVAL_MS } from '../src/constants.js';
 import { DismissalTracker } from '../src/dismissalTracker.js';
 import {
   initialReadOffset,
+  readNewLines,
   reassignAgentToFile,
   setDismissalTracker,
   setHookProvider as setFileWatcherHookProvider,
@@ -43,7 +44,17 @@ describe('initialReadOffset', () => {
     expect(initialReadOffset(file)).toBe(0);
   });
 
-  it('reads an older file (a resumed session) from its end', () => {
+  it('resumes a previously consumed identity from its recorded offset', () => {
+    const agents = new AgentStateStore();
+    const agent = createAgentState({
+      projectDir: dir,
+      isExternal: false,
+      id: 42,
+      sessionId: 'recorded',
+      jsonlFile: file,
+    });
+    agents.set(42, agent);
+    readNewLines(42, agents, new Map(), new Map());
     vi.useFakeTimers({ now: Date.now() + EXTERNAL_SCAN_INTERVAL_MS * 2 + 60_000 });
     expect(initialReadOffset(file)).toBe(fs.statSync(file).size);
   });
@@ -93,6 +104,19 @@ describe('resuming a session', () => {
         },
       };
       fs.writeFileSync(resumed, `${JSON.stringify(spawn)}\n${JSON.stringify(launched)}\n`);
+      const prior = new AgentStateStore();
+      prior.set(
+        99,
+        createAgentState({
+          projectDir: dir,
+          isExternal: false,
+          id: 99,
+          sessionId: 'prior',
+          jsonlFile: resumed,
+          fileOffset: fs.statSync(resumed).size,
+        }),
+      );
+      readNewLines(99, prior, new Map(), new Map());
       vi.useFakeTimers({ now: Date.now() + EXTERNAL_SCAN_INTERVAL_MS * 2 + 60_000 });
 
       const agents = new AgentStateStore();
