@@ -14,6 +14,7 @@ export interface AdapterSettings {
   lastSeenVersion: string;
   alwaysShowLabels: boolean;
   cleanerAgentLabels: boolean;
+  labelsOnlyOnWork: boolean;
   ghostHeadlessAgents: boolean;
   watchAllSessions: boolean;
   hooksInfoShown: boolean;
@@ -35,6 +36,7 @@ export const ADAPTER_SETTING_KEYS = [
   'lastSeenVersion',
   'alwaysShowLabels',
   'cleanerAgentLabels',
+  'labelsOnlyOnWork',
   'ghostHeadlessAgents',
   'watchAllSessions',
   'hooksInfoShown',
@@ -95,6 +97,7 @@ const DEFAULT_ADAPTER_SETTINGS: AdapterSettings = {
   lastSeenVersion: '',
   alwaysShowLabels: false,
   cleanerAgentLabels: false,
+  labelsOnlyOnWork: false,
   ghostHeadlessAgents: false,
   watchAllSessions: false,
   hooksInfoShown: false,
@@ -216,6 +219,10 @@ function parseAdapterSettings(raw: unknown): AdapterSettings {
       typeof obj.cleanerAgentLabels === 'boolean'
         ? obj.cleanerAgentLabels
         : DEFAULT_ADAPTER_SETTINGS.cleanerAgentLabels,
+    labelsOnlyOnWork:
+      typeof obj.labelsOnlyOnWork === 'boolean'
+        ? obj.labelsOnlyOnWork
+        : DEFAULT_ADAPTER_SETTINGS.labelsOnlyOnWork,
     ghostHeadlessAgents:
       typeof obj.ghostHeadlessAgents === 'boolean'
         ? obj.ghostHeadlessAgents

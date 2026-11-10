@@ -122,6 +122,8 @@ interface ExtensionMessageState {
   watchAllSessions: boolean;
   setWatchAllSessions: (v: boolean) => void;
   alwaysShowLabels: boolean;
+  labelsOnlyOnWork: boolean;
+  setLabelsOnlyOnWork: (v: boolean) => void;
   cleanerAgentLabels: boolean;
   setCleanerAgentLabels: (v: boolean) => void;
   ghostHeadlessAgents: boolean;
@@ -214,6 +216,7 @@ export function useExtensionMessages(
   const [extensionVersion, setExtensionVersion] = useState('');
   const [watchAllSessions, setWatchAllSessions] = useState(false);
   const [alwaysShowLabels, setAlwaysShowLabels] = useState(false);
+  const [labelsOnlyOnWork, setLabelsOnlyOnWork] = useState(false);
   const [cleanerAgentLabels, setCleanerAgentLabels] = useState(false);
   const [ghostHeadlessAgents, setGhostHeadlessAgentsState] = useState(false);
   const [hooksEnabled, setHooksEnabled] = useState(true);
@@ -811,6 +814,7 @@ export function useExtensionMessages(
         if (typeof msg.watchAllSessions === 'boolean') {
           setWatchAllSessions(msg.watchAllSessions as boolean);
         }
+        setLabelsOnlyOnWork(msg.labelsOnlyOnWork === true);
         if (typeof msg.cleanerAgentLabels === 'boolean') {
           setCleanerAgentLabels(msg.cleanerAgentLabels);
         }
@@ -975,6 +979,8 @@ export function useExtensionMessages(
     watchAllSessions,
     setWatchAllSessions,
     alwaysShowLabels,
+    labelsOnlyOnWork,
+    setLabelsOnlyOnWork,
     cleanerAgentLabels,
     setCleanerAgentLabels,
     ghostHeadlessAgents,

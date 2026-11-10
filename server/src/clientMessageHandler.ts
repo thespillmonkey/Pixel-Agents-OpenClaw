@@ -114,6 +114,7 @@ const KEY_SOUND_ENABLED = 'pixel-agents.soundEnabled';
 const KEY_LAST_SEEN_VERSION = 'pixel-agents.lastSeenVersion';
 const KEY_ALWAYS_SHOW_LABELS = 'pixel-agents.alwaysShowLabels';
 const KEY_CLEANER_AGENT_LABELS = 'pixel-agents.cleanerAgentLabels';
+const KEY_LABELS_ONLY_ON_WORK = 'pixel-agents.labelsOnlyOnWork';
 const KEY_GHOST_HEADLESS_AGENTS = 'pixel-agents.ghostHeadlessAgents';
 const KEY_WATCH_ALL_SESSIONS = 'pixel-agents.watchAllSessions';
 const KEY_HOOKS_INFO_SHOWN = 'pixel-agents.hooksInfoShown';
@@ -428,6 +429,9 @@ export function handleClientMessage(
 
     case 'setCleanerAgentLabels':
       adapter?.setSetting(KEY_CLEANER_AGENT_LABELS, msg.enabled);
+      break;
+    case 'setLabelsOnlyOnWork':
+      adapter?.setSetting(KEY_LABELS_ONLY_ON_WORK, msg.enabled);
       break;
 
     case 'setGhostHeadlessAgents':
@@ -873,6 +877,7 @@ function settingsSnapshot(adapter: StateAdapter | undefined) {
     watchAllSessions: adapter?.getSetting(KEY_WATCH_ALL_SESSIONS, false) ?? false,
     alwaysShowLabels: adapter?.getSetting(KEY_ALWAYS_SHOW_LABELS, false) ?? false,
     cleanerAgentLabels: adapter?.getSetting(KEY_CLEANER_AGENT_LABELS, false) ?? false,
+    labelsOnlyOnWork: adapter?.getSetting(KEY_LABELS_ONLY_ON_WORK, false) ?? false,
     ghostHeadlessAgents: adapter?.getSetting(KEY_GHOST_HEADLESS_AGENTS, false) ?? false,
     // A single boolean carrying the CLAUDE provider's preference until the
     // Settings UI grows a per-provider list -- its sole webview reader is the
@@ -924,6 +929,7 @@ function refuseReadOnly(
     case 'setSoundEnabled':
     case 'setAlwaysShowLabels':
     case 'setCleanerAgentLabels':
+    case 'setLabelsOnlyOnWork':
     case 'setGhostHeadlessAgents':
     case 'setWatchAllSessions':
     case 'setShowAreas':

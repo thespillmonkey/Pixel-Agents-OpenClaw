@@ -154,6 +154,7 @@ components:
         - $ref: '#/components/schemas/SetLastSeenVersion'
         - $ref: '#/components/schemas/SetAlwaysShowLabels'
         - $ref: '#/components/schemas/SetCleanerAgentLabels'
+        - $ref: '#/components/schemas/SetLabelsOnlyOnWork'
         - $ref: '#/components/schemas/RequestAgentAppearance'
         - $ref: '#/components/schemas/SaveAgentAppearance'
         - $ref: '#/components/schemas/SetGhostHeadlessAgents'
@@ -730,6 +731,7 @@ components:
         - watchAllSessions
         - alwaysShowLabels
         - cleanerAgentLabels
+        - labelsOnlyOnWork
         - ghostHeadlessAgents
         - hooksEnabled
         - hooksInfoShown
@@ -751,6 +753,8 @@ components:
         alwaysShowLabels:
           type: boolean
         cleanerAgentLabels:
+          type: boolean
+        labelsOnlyOnWork:
           type: boolean
         ghostHeadlessAgents:
           type: boolean
@@ -1373,6 +1377,16 @@ components:
       properties:
         type:
           const: setCleanerAgentLabels
+        enabled:
+          type: boolean
+
+    SetLabelsOnlyOnWork:
+      type: object
+      additionalProperties: false
+      required: [type, enabled]
+      properties:
+        type:
+          const: setLabelsOnlyOnWork
         enabled:
           type: boolean
 

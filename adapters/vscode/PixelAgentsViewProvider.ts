@@ -90,6 +90,7 @@ import {
   GLOBAL_KEY_ALWAYS_SHOW_LABELS,
   GLOBAL_KEY_BYPASS_PERMISSIONS,
   GLOBAL_KEY_CLEANER_AGENT_LABELS,
+  GLOBAL_KEY_LABELS_ONLY_ON_WORK,
   GLOBAL_KEY_GHOST_HEADLESS_AGENTS,
   GLOBAL_KEY_HOOKS_INFO_SHOWN,
   GLOBAL_KEY_LAST_SEEN_VERSION,
@@ -587,6 +588,8 @@ export class PixelAgentsViewProvider implements vscode.WebviewViewProvider {
         this.adapter.setSetting(GLOBAL_KEY_ALWAYS_SHOW_LABELS, message.enabled);
       } else if (message.type === 'setCleanerAgentLabels') {
         this.adapter.setSetting(GLOBAL_KEY_CLEANER_AGENT_LABELS, message.enabled);
+      } else if (message.type === 'setLabelsOnlyOnWork') {
+        this.adapter.setSetting(GLOBAL_KEY_LABELS_ONLY_ON_WORK, message.enabled);
       } else if (message.type === 'setGhostHeadlessAgents') {
         this.adapter.setSetting(GLOBAL_KEY_GHOST_HEADLESS_AGENTS, message.enabled);
       } else if (message.type === 'setHooksEnabled') {
@@ -728,6 +731,10 @@ export class PixelAgentsViewProvider implements vscode.WebviewViewProvider {
           GLOBAL_KEY_CLEANER_AGENT_LABELS,
           false,
         );
+        const labelsOnlyOnWork = this.adapter.getSetting<boolean>(
+          GLOBAL_KEY_LABELS_ONLY_ON_WORK,
+          false,
+        );
         const ghostHeadlessAgents = this.adapter.getSetting<boolean>(
           GLOBAL_KEY_GHOST_HEADLESS_AGENTS,
           false,
@@ -756,6 +763,7 @@ export class PixelAgentsViewProvider implements vscode.WebviewViewProvider {
           watchAllSessions,
           alwaysShowLabels,
           cleanerAgentLabels,
+          labelsOnlyOnWork,
           ghostHeadlessAgents,
           hooksEnabled,
           hooksInfoShown,

@@ -71,6 +71,7 @@ export type ClientMessage =
   | SetLastSeenVersion
   | SetAlwaysShowLabels
   | SetCleanerAgentLabels
+  | SetLabelsOnlyOnWork
   | RequestAgentAppearance
   | SaveAgentAppearance
   | SetGhostHeadlessAgents
@@ -412,6 +413,7 @@ export interface SettingsLoaded {
   watchAllSessions: boolean;
   alwaysShowLabels: boolean;
   cleanerAgentLabels: boolean;
+  labelsOnlyOnWork: boolean;
   ghostHeadlessAgents: boolean;
   hooksEnabled: boolean;
   hooksInfoShown: boolean;
@@ -627,6 +629,11 @@ export interface SetAlwaysShowLabels {
 
 export interface SetCleanerAgentLabels {
   type: 'setCleanerAgentLabels';
+  enabled: boolean;
+}
+
+export interface SetLabelsOnlyOnWork {
+  type: 'setLabelsOnlyOnWork';
   enabled: boolean;
 }
 

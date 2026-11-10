@@ -20,6 +20,7 @@ import {
 } from '../../constants.js';
 import type { SubagentCharacter } from '../../hooks/useExtensionMessages.js';
 import { getActivityText } from '../activityText.js';
+import { shouldShowAgentLabel } from '../labelVisibility.js';
 import { ContextBar } from '../ContextBar.js';
 import { contextLeft } from '../contextGauge.js';
 import type { OfficeState } from '../engine/officeState.js';
@@ -47,6 +48,7 @@ interface ToolOverlayProps {
   onCloseAgent: (id: number) => void;
   onAgentAppearance?: (id: number) => void;
   alwaysShowOverlay: boolean;
+  labelsOnlyOnWork: boolean;
   cleanerAgentLabels: boolean;
 }
 
@@ -83,6 +85,7 @@ export function ToolOverlay({
   onCloseAgent,
   onAgentAppearance,
   alwaysShowOverlay,
+  labelsOnlyOnWork,
   cleanerAgentLabels,
 }: ToolOverlayProps) {
   const [, setTick] = useState(0);
@@ -170,7 +173,9 @@ export function ToolOverlay({
 
         // Only show the label for hovered or selected agents (unless
         // always-show is on) — the bubble renders regardless.
-        if (!alwaysShowOverlay && !isSelected && !isHovered) {
+        const semanticStatus = getActivityText(id, agentTools, ch.isActive, ch.bubbleType, ch.waitingAwaitingInput ?? false);
+        const workOnly = labelsOnlyOnWork && !alwaysShowOverlay;
+        if (!shouldShowAgentLabel(alwaysShowOverlay, labelsOnlyOnWork, semanticStatus, isSelected, isHovered)) {
           return bubbleNode && <Fragment key={id}>{bubbleNode}</Fragment>;
         }
 
@@ -193,7 +198,7 @@ export function ToolOverlay({
         // its own so the sub's isn't covered.
         const isDone = ch.bubbleType === 'waiting' && !ch.waitingAwaitingInput;
         const givesWay = (isSub && !isSelected && !isHovered) || id === hoveredSubParentId;
-        if ((isDone && !isSelected && !isHovered) || givesWay) {
+        if (!workOnly && ((isDone && !isSelected && !isHovered) || givesWay)) {
           return (
             <Fragment key={id}>
               {bubbleNode}

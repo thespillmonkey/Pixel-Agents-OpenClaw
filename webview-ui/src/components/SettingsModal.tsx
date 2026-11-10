@@ -19,6 +19,8 @@ interface SettingsModalProps {
   onToggleDebugMode: () => void;
   alwaysShowOverlay: boolean;
   onToggleAlwaysShowOverlay: () => void;
+  labelsOnlyOnWork: boolean;
+  onToggleLabelsOnlyOnWork: () => void;
   cleanerAgentLabels: boolean;
   onToggleCleanerAgentLabels: () => void;
   /** Whether headless agents (adopted, no terminal to focus) render translucent. */
@@ -57,6 +59,8 @@ export function SettingsModal({
   onToggleDebugMode,
   alwaysShowOverlay,
   onToggleAlwaysShowOverlay,
+  labelsOnlyOnWork,
+  onToggleLabelsOnlyOnWork,
   cleanerAgentLabels,
   onToggleCleanerAgentLabels,
   ghostHeadlessAgents,
@@ -245,6 +249,11 @@ export function SettingsModal({
           checked={alwaysShowOverlay}
           onChange={onToggleAlwaysShowOverlay}
         />
+        <label className={`flex items-center justify-between w-full py-6 px-10 ${alwaysShowOverlay ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-btn-bg'}`}>
+          <span>Labels Only On Work</span>
+          <input type="checkbox" checked={labelsOnlyOnWork} disabled={alwaysShowOverlay}
+            onChange={onToggleLabelsOnlyOnWork} />
+        </label>
         <Checkbox label="Cleaner Agent Labels" checked={cleanerAgentLabels} onChange={onToggleCleanerAgentLabels} />
         {/* Headless agents are the office's only terminal-less citizens in VS Code.
           Standalone has no terminals at all, so nothing there would ever ghost. */}

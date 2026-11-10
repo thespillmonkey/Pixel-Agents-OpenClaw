@@ -114,6 +114,8 @@ function App() {
     watchAllSessions,
     setWatchAllSessions,
     alwaysShowLabels,
+    labelsOnlyOnWork,
+    setLabelsOnlyOnWork,
     cleanerAgentLabels,
     setCleanerAgentLabels,
     ghostHeadlessAgents,
@@ -256,6 +258,12 @@ function App() {
       return newVal;
     });
   }, []);
+
+  const handleToggleLabelsOnlyOnWork = useCallback(() => {
+    const next = !labelsOnlyOnWork;
+    setLabelsOnlyOnWork(next);
+    transport.send({ type: 'setLabelsOnlyOnWork', enabled: next });
+  }, [labelsOnlyOnWork, setLabelsOnlyOnWork]);
 
   const handleToggleCleanerAgentLabels = useCallback(() => {
     const next = !cleanerAgentLabels;
@@ -682,6 +690,7 @@ function App() {
               panRef={editor.panRef}
               onCloseAgent={handleCloseAgent}
               onAgentAppearance={isBrowserRuntime && !officeReadOnly ? setAppearanceAgentId : undefined}
+              labelsOnlyOnWork={labelsOnlyOnWork}
               cleanerAgentLabels={cleanerAgentLabels}
               alwaysShowOverlay={alwaysShowOverlay}
             />
@@ -995,6 +1004,8 @@ function App() {
         onToggleDebugMode={handleToggleDebugMode}
         alwaysShowOverlay={alwaysShowOverlay}
         onToggleAlwaysShowOverlay={handleToggleAlwaysShowOverlay}
+        labelsOnlyOnWork={labelsOnlyOnWork}
+        onToggleLabelsOnlyOnWork={handleToggleLabelsOnlyOnWork}
         cleanerAgentLabels={cleanerAgentLabels}
         onToggleCleanerAgentLabels={handleToggleCleanerAgentLabels}
         ghostHeadlessAgents={ghostHeadlessAgents}
